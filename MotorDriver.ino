@@ -1,5 +1,10 @@
-//www.elegoo.com
-//2016.12.9
+/**
+*AUTHOR: ANDREW MUGISA
+
+*VERSION: 1
+*This initial version intentionally prioritizes simplicity over software abstraction and strict adherence to software engineering principles such as DRY (Don't Repeat Yourself).
+*
+*/
 
 #include <IRremote.hpp>
 
@@ -31,11 +36,20 @@
 /*-----( Global Constants )-----*/
 const int receiver = 11;      // Signal Pin of IR receiver to Arduino Digital Pin 11
 
+//maps OUT1 and OUT2 on L298N controller, yes the motor contoller 
 int motor1pin1 = 8;
 int motor1pin2 = 6;
 
 int motor2pin3 = 4;
 int motor2pin4 = 2;
+
+//beep or honk or whatever uses analog pin 4.
+//use active buzzer
+int beepPin = A4;
+
+int leftSignal = A2;
+
+int rightSignal = A3;
 
 /*-----( Function )-----*/
 void translateIR(unsigned long value) {
@@ -72,6 +86,62 @@ void translateIR(unsigned long value) {
   }
 }
 
+void reverse(){
+  //you love reading comments, dont you!
+  digitalWrite(motor1pin1, HIGH);
+  digitalWrite(motor1pin2, LOW);
+
+  digitalWrite(motor2pin3, HIGH);
+  digitalWrite(motor2pin4, LOW);
+}
+
+void forwoard(){
+  digitalWrite(motor1pin1, LOW);
+  digitalWrite(motor1pin2, HIGH);
+
+  digitalWrite(motor2pin3, LOW);
+  digitalWrite(motor2pin4, HIGH);
+}
+
+void stop(){
+  digitalWrite(motor1pin1, LOW);
+  digitalWrite(motor1pin2, LOW);
+
+  digitalWrite(motor2pin3, LOW);
+  digitalWrite(motor2pin4, LOW);
+}
+
+void turnLeft(){
+  digitalWrite(motor1pin1, LOW);
+  digitalWrite(motor1pin2, LOW);
+
+  digitalWrite(motor2pin3, LOW);
+  digitalWrite(motor2pin4, HIGH);
+
+  //just turn on and off after 2 seconds my battery has had enough already
+  digitalWrite(leftSignal,255);
+  delay(2000);
+  digitalWrite(leftSignal,0);
+}
+
+void turnRight(){
+
+  digitalWrite(motor1pin1, LOW);
+  digitalWrite(motor1pin2, HIGH);
+
+  digitalWrite(motor2pin3, LOW);
+  digitalWrite(motor2pin4, LOW);
+
+  digitalWrite(rightSignal,255);
+  delay(2000);
+  digitalWrite(rightSignal,0);
+}
+
+void beep(){
+  analogWrite(beepPin,255);
+  delay(1000);
+  analogWrite(beepPin,0);
+}
 
 void setup() {
   // put your setup code here, to run once:
@@ -86,9 +156,13 @@ void setup() {
   pinMode(motor2pin3,OUTPUT);
   pinMode(motor2pin4,OUTPUT);
 
+  pinMode(beepPin,OUTPUT);
 
+  pinMode(leftSignal,OUTPUT);
+  pinMode(rightSignal,OUTPUT);
 }
 
+//yeah this helped me map the infrared keys and and values correctly i just hope i dont need it again.
 // void loop() {
 //   if (IrReceiver.decode()) {
 
@@ -104,18 +178,8 @@ void setup() {
 //   }
 // }
 
+
 void loop() {
-  // put your main code here, to run repeatedly:
-  // digitalWrite(motor1pin1, HIGH);
-  // digitalWrite(motor1pin2, LOW);
-
-  // digitalWrite(motor2pin3, HIGH);
-  // digitalWrite(motor2pin4, LOW);
-  //delay(1000);
-
-  //digitalWrite(motor1pin1, LOW);
-  //digitalWrite(motor1pin2, HIGH);
-  //delay(1000);
 
   if (IrReceiver.decode()) {
 
@@ -124,20 +188,15 @@ void loop() {
 
     translateIR(value);
 
-    if(value == POWER){
-      digitalWrite(motor1pin1, HIGH);
-      digitalWrite(motor1pin2, LOW);
-
-      digitalWrite(motor2pin3, HIGH);
-      digitalWrite(motor2pin4, LOW);
-    }
-
-    if(value == PAUSE){
-      digitalWrite(motor1pin1, LOW);
-      digitalWrite(motor1pin2, LOW);
-
-      digitalWrite(motor2pin3, LOW);
-      digitalWrite(motor2pin4, LOW);
+    //good old switch case
+    switch(value){
+      case VOL_PLUS: forwoard(); break;
+      case PAUSE: stop(); break;
+      case VOL_MINUS: reverse(); break;
+      case FAST_BACK: turnLeft(); break;
+      case FAST_FORWARD: turnRight(); break;
+      case POWER: beep(); break;
+      default: break; //why not
     }
 
     IrReceiver.resume();
